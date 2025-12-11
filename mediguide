@@ -1,0 +1,980 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Map, 
+  User, 
+  Share2, 
+  HelpCircle, 
+  Calendar, 
+  ChevronRight, 
+  Volume2, 
+  CheckSquare, 
+  Square,
+  Navigation,
+  Phone,
+  AlertCircle,
+  Bell,
+  Loader2,
+  ArrowRight,
+  Pill,
+  Plus,
+  Globe, // 언어 아이콘 추가
+  Languages
+} from 'lucide-react';
+
+const App = () => {
+  // 앱 상태: 'intro' | 'login' | 'loading' | 'main'
+  const [appState, setAppState] = useState('intro');
+  const [activeTab, setActiveTab] = useState('home');
+  const [isSeniorMode, setIsSeniorMode] = useState(false);
+  const [language, setLanguage] = useState('ko'); // 'ko' | 'zh'
+
+  // --- Data Generators (Language based) ---
+
+  const getPatientInfo = (lang) => ({
+    name: "",
+    id: "",
+    age: 72,
+    hospital: ""
+  });
+
+  const getMedications = (lang) => {
+    if (lang === 'zh') {
+      return [
+        { id: 1, name: "降压药 (氨氯地平)", dose: "1片", time: "早餐后 30分钟", taken: false, desc: "为了控制血压，请每天同一时间服用。" },
+        { id: 2, name: "糖尿病药 (二甲双胍)", dose: "1片", time: "午餐后 立即", taken: true, desc: "可能会有胃灼热感。" },
+        { id: 3, name: "高血脂药", dose: "1片", time: "晚餐后 30分钟", taken: false, desc: "也可以在睡前服用。" },
+      ];
+    }
+    return [
+      { id: 1, name: "혈압약 (아모디핀)", dose: "1정", time: "아침 식후 30분", taken: false, desc: "혈압 조절을 위해 매일 같은 시간에 복용하세요." },
+      { id: 2, name: "당뇨약 (메트포르민)", dose: "1정", time: "점심 식후 즉시", taken: true, desc: "속쓰림이 있을 수 있습니다." },
+      { id: 3, name: "고지혈증약", dose: "1정", time: "저녁 식후 30분", taken: false, desc: "취침 전 복용도 가능합니다." },
+    ];
+  };
+
+  const getNotifications = (lang) => {
+    if (lang === 'zh') {
+      return [
+        { id: 1, type: 'info', title: '欢迎您', message: '欢迎安装 MediGuide 应用程序。', time: '09:00', read: true },
+        { id: 2, type: 'alert', title: '采血检查完成', message: '采血室检查已完成。请确认止血情况。', time: '09:45', read: true }
+      ];
+    }
+    return [
+      { id: 1, type: 'info', title: '환영합니다', message: '메디가이드 앱 설치를 환영합니다.', time: '09:00', read: true },
+      { id: 2, type: 'alert', title: '채혈 검사 완료', message: '채혈실 검사가 완료되었습니다. 지혈을 확인해주세요.', time: '09:45', read: true }
+    ];
+  };
+
+  const getScheduleData = (lang) => {
+    if (lang === 'zh') {
+      return [
+        { id: 1, time: "09:30", dept: "采血室", loc: "本馆 2楼", status: "completed", desc: "必须保持空腹", precautions: "采血后请按压5分钟。" },
+        { id: 2, time: "10:30", dept: "MRI 扫描", loc: "别馆 1楼 影像医学科", status: "current", desc: "摘除金属饰品", precautions: "如有幽闭恐惧症请提前告知。" },
+        { id: 3, time: "11:30", dept: "心脏内科 门诊", loc: "本馆 3楼", status: "upcoming", desc: "确认是否服用降压药", precautions: "请携带平时服用的药物处方。" }
+      ];
+    }
+    return [
+      { id: 1, time: "09:30", dept: "채혈실", loc: "본관 2층", status: "completed", desc: "공복 상태 유지 필수", precautions: "채혈 후 5분간 지혈해주세요." },
+      { id: 2, time: "10:30", dept: "MRI 촬영", loc: "별관 1층 영상의학과", status: "current", desc: "금속 액세서리 제거", precautions: "폐소공포증이 있으신 경우 미리 말씀해주세요." },
+      { id: 3, time: "11:30", dept: "순환기내과 진료", loc: "본관 3층", status: "upcoming", desc: "혈압약 복용 여부 확인", precautions: "평소 드시는 약 처방전을 지참해주세요." }
+    ];
+  };
+
+  const getAdmissionSupplies = (lang) => {
+    if (lang === 'zh') {
+      return [
+        { id: 1, name: "洗漱用品 (牙刷, 牙膏, 香皂)", checked: false },
+        { id: 2, name: "拖鞋 (防滑)", checked: true },
+        { id: 3, name: "水杯和水壶", checked: false },
+        { id: 4, name: "监护人寝具", checked: false },
+        { id: 5, name: "服用中的药物", checked: true },
+      ];
+    }
+    return [
+      { id: 1, name: "세면도구 (칫솔, 치약, 비누)", checked: false },
+      { id: 2, name: "슬리퍼 (미끄럼 방지)", checked: true },
+      { id: 3, name: "물컵 및 물통", checked: false },
+      { id: 4, name: "보호자 침구류", checked: false },
+      { id: 5, name: "복용 중인 약", checked: true },
+    ];
+  };
+
+  const getFaqData = (lang) => {
+    if (lang === 'zh') {
+      return [
+        { q: "MRI 检查前需要禁食吗?", a: "腹部 MRI 需要禁食 6 小时。其他情况可以清淡饮食。" },
+        { q: "在哪里办理入院手续?", a: "请在本馆 1 楼医务科入出院窗口取号等待。" },
+        { q: "停车费免费吗?", a: "门诊治疗时免费 4 小时，入出院当天免费 8 小时。" }
+      ];
+    }
+    return [
+      { q: "MRI 검사 전 식사는?", a: "복부 MRI의 경우 6시간 금식이 필요합니다. 그 외에는 가벼운 식사가 가능합니다." },
+      { q: "입원 수속은 어디서 하나요?", a: "본관 1층 원무과 입퇴원 창구에서 번호표를 뽑고 대기해주세요." },
+      { q: "주차비는 무료인가요?", a: "외래 진료 시 4시간, 입퇴원 당일은 8시간 무료 주차가 지원됩니다." }
+    ];
+  };
+
+  const getHospitals = (lang) => {
+    if (lang === 'zh') return ["韩国大学医院", "首尔中央医院", "世宗综合医院", "一心医疗院"];
+    return ["한국대학병원", "서울중앙병원", "세종종합병원", "한마음의료원"];
+  };
+
+  // --- Translation Dictionary ---
+  const t = {
+    ko: {
+      appName: "메디가이드",
+      introDesc: "복잡한 병원, 편안하게 안내해 드립니다.",
+      start: "시작하기",
+      seniorMode: "큰 글씨",
+      loginTitle: "병원 정보 연동",
+      loginDesc: "방문하실 병원을 선택하고\n정보를 입력해주세요.",
+      hospitalLabel: "방문 병원",
+      hospitalPlaceholder: "병원을 선택해주세요",
+      nameLabel: "이름 (성함)",
+      namePlaceholder: "예: 김철수",
+      idLabel: "환자 등록번호 (또는 생년월일)",
+      idPlaceholder: "예: 12345678",
+      loginBtn: "정보 연동하고 입장하기",
+      loadingTitle: "시스템과 연동 중...",
+      loadingDesc: "님의 일정을 불러오고 있습니다.",
+      homeWelcome: "환영합니다,",
+      homeScheduleCount: "오늘 예정된 일정이",
+      homeCountUnit: "건",
+      homeCountEnd: "있습니다.",
+      todaySchedule: "오늘의 일정",
+      statusCompleted: "완료",
+      statusCurrent: "진행중",
+      statusUpcoming: "예정",
+      precautions: "준비사항",
+      startNav: "여기로 길 안내 시작",
+      navNext: "다음 이동 경로",
+      navTurn: "우회전 하세요",
+      navDist: "남은 거리",
+      navDest: "도착지",
+      callStaff: "직원 연결 (도움 요청)",
+      callDesk: "안내 데스크 연결",
+      notiBox: "알림함",
+      notiCount: "개의 알림",
+      noNoti: "새로운 알림이 없습니다.",
+      shareOn: "보호자와 위치 공유 중",
+      shareOff: "위치 공유 꺼짐",
+      shareDesc: "가족에게 현재 내 위치와\n검사 진행 상황을 실시간으로 알립니다.",
+      shareBtnOn: "공유 중지",
+      shareBtnOff: "위치 공유 시작하기",
+      checklistTitle: "입원 준비물 체크리스트",
+      inputPlaceholder: "필요한 물품을 직접 입력하세요",
+      addBtn: "추가",
+      preCheckTitle: "검사 전 필수 확인!",
+      preCheckDesc: "정확한 검사를 위해 주의사항을 꼭 지켜주세요.",
+      faqTitle: "자주 묻는 질문",
+      surgeryCheckTitle: "수술 전 체크리스트",
+      surgeryItems: [
+        "자정 이후 물 포함 금식하셨나요?",
+        "매니큐어, 화장은 모두 지우셨나요?",
+        "귀금속, 틀니, 보청기는 제거하셨나요?",
+        "동의서는 모두 작성하셨나요?"
+      ],
+      medTitle: "오늘의 투약 현황",
+      medTotal: "총",
+      medTaken: "개 복용 완료",
+      medList: "처방받은 약 리스트",
+      tabHome: "홈/일정",
+      tabNav: "길찾기",
+      tabNoti: "알림",
+      tabShare: "보호자",
+      tabFaq: "안내",
+      newNotiTitle: "잠시 후 일정이 시작됩니다!",
+      newNotiMsg: "MRI 촬영(10:30) 10분 전입니다. 별관 1층 영상의학과로 이동해주세요."
+    },
+    zh: {
+      appName: "医疗向导",
+      introDesc: "复杂的医院，为您舒适导航。",
+      start: "开始",
+      seniorMode: "大号字体",
+      loginTitle: "关联医院信息",
+      loginDesc: "请选择就诊医院\n并输入信息。",
+      hospitalLabel: "就诊医院",
+      hospitalPlaceholder: "请选择医院",
+      nameLabel: "姓名",
+      namePlaceholder: "例如: 金哲秀",
+      idLabel: "患者登记号 (或出生日期)",
+      idPlaceholder: "例如: 12345678",
+      loginBtn: "关联信息并进入",
+      loadingTitle: "正在与系统关联...",
+      loadingDesc: "正在加载日程。",
+      homeWelcome: "欢迎您，",
+      homeScheduleCount: "今天有",
+      homeCountUnit: "个",
+      homeCountEnd: "预定日程。",
+      todaySchedule: "今日日程",
+      statusCompleted: "完成",
+      statusCurrent: "进行中",
+      statusUpcoming: "预定",
+      precautions: "注意事项",
+      startNav: "开始导航至此处",
+      navNext: "下一个移动路径",
+      navTurn: "请右转",
+      navDist: "剩余距离",
+      navDest: "目的地",
+      callStaff: "联系工作人员 (求助)",
+      callDesk: "联系服务台",
+      notiBox: "通知箱",
+      notiCount: "个通知",
+      noNoti: "没有新通知。",
+      shareOn: "正在与监护人共享位置",
+      shareOff: "位置共享已关闭",
+      shareDesc: "向家人实时通知当前位置\n和检查进度。",
+      shareBtnOn: "停止共享",
+      shareBtnOff: "开始共享位置",
+      checklistTitle: "住院准备物品清单",
+      inputPlaceholder: "请输入所需物品",
+      addBtn: "添加",
+      preCheckTitle: "检查前必须确认！",
+      preCheckDesc: "为了准确检查，请务必遵守注意事项。",
+      faqTitle: "常见问题",
+      surgeryCheckTitle: "手术前清单",
+      surgeryItems: [
+        "午夜后是否禁食禁水？",
+        "指甲油、化妆是否已卸除？",
+        "首饰、假牙、助听器是否已摘除？",
+        "同意书是否都已填写？"
+      ],
+      medTitle: "今日服药情况",
+      medTotal: "共",
+      medTaken: "次 服用完成",
+      medList: "处方药清单",
+      tabHome: "首页/日程",
+      tabNav: "导航",
+      tabNoti: "通知",
+      tabShare: "监护人",
+      tabFaq: "指南",
+      newNotiTitle: "日程即将开始！",
+      newNotiMsg: "距离 MRI 扫描(10:30) 还有 10 分钟。请前往别馆 1 楼影像医学科。"
+    }
+  };
+
+  // --- States with Data ---
+  const [patientInfo, setPatientInfo] = useState({
+    name: "",
+    id: "",
+    age: 72,
+    hospital: ""
+  });
+  
+  const [medications, setMedications] = useState(getMedications('ko'));
+  const [notifications, setNotifications] = useState(getNotifications('ko'));
+  const [scheduleData, setScheduleData] = useState(getScheduleData('ko'));
+  const [admissionSupplies, setAdmissionSupplies] = useState(getAdmissionSupplies('ko'));
+  const [faqList, setFaqList] = useState(getFaqData('ko'));
+  const [hospitals, setHospitals] = useState(getHospitals('ko'));
+
+  // 언어 변경 시 데이터 리셋
+  useEffect(() => {
+    setMedications(getMedications(language));
+    setNotifications(getNotifications(language));
+    setScheduleData(getScheduleData(language));
+    setAdmissionSupplies(getAdmissionSupplies(language));
+    setFaqList(getFaqData(language));
+    setHospitals(getHospitals(language));
+  }, [language]);
+
+  // --- Effects ---
+
+  useEffect(() => {
+    if (appState === 'main') {
+      const timer = setTimeout(() => {
+        triggerNotification();
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [appState]);
+
+  const triggerNotification = () => {
+    const newNoti = {
+      id: Date.now(),
+      type: 'urgent',
+      title: t[language].newNotiTitle,
+      message: t[language].newNotiMsg,
+      time: '10:20',
+      read: false
+    };
+    setNotifications(prev => [newNoti, ...prev]);
+  };
+
+  const toggleLanguage = () => {
+    setLanguage(prev => prev === 'ko' ? 'zh' : 'ko');
+  };
+
+  // --- Components ---
+
+  const IntroScreen = () => (
+    <div className="min-h-screen bg-blue-600 flex flex-col items-center justify-center p-6 text-white text-center animate-fade-in relative">
+      <button 
+        onClick={toggleLanguage}
+        className="absolute top-6 right-6 flex items-center bg-white/20 px-3 py-1.5 rounded-full backdrop-blur-sm hover:bg-white/30 transition-colors"
+      >
+        <Globe size={18} className="mr-2" />
+        <span className="font-bold">{language === 'ko' ? '中文' : '한국어'}</span>
+      </button>
+
+      <div className="bg-white/20 p-6 rounded-3xl mb-8 backdrop-blur-sm animate-bounce-slow">
+        <Navigation size={64} className="text-white" />
+      </div>
+      <h1 className="text-4xl font-bold mb-2">{t[language].appName}</h1>
+      <p className="text-blue-100 text-lg mb-12">
+        {t[language].introDesc}
+      </p>
+      <button 
+        onClick={() => setAppState('login')}
+        className="w-full max-w-xs bg-white text-blue-600 font-bold py-4 rounded-xl shadow-lg hover:bg-gray-50 transition-transform transform hover:scale-105 active:scale-95 text-xl flex items-center justify-center"
+      >
+        {t[language].start} <ArrowRight className="ml-2" />
+      </button>
+    </div>
+  );
+
+  const LoginScreen = () => {
+    const [name, setName] = useState('');
+    const [id, setId] = useState('');
+    const [hospital, setHospital] = useState('');
+    
+    const handleLogin = (e) => {
+      e.preventDefault();
+      if (name && id && hospital) {
+        setPatientInfo(prev => ({ ...prev, name, id, hospital }));
+        setAppState('loading');
+        setTimeout(() => {
+          setAppState('main');
+        }, 2000);
+      }
+    };
+
+    return (
+      <div className="min-h-screen bg-gray-50 p-6 flex flex-col animate-fade-in">
+        <div className="flex justify-between mb-8">
+           <button 
+            onClick={toggleLanguage}
+            className="flex items-center space-x-2 px-3 py-2 rounded-full bg-white text-gray-600 shadow-sm"
+          >
+            <Globe size={18} />
+            <span className="font-bold text-sm">{language === 'ko' ? '中文' : '한국어'}</span>
+          </button>
+
+           <button 
+            onClick={() => setIsSeniorMode(!isSeniorMode)}
+            className={`flex items-center space-x-2 px-4 py-2 rounded-full shadow-sm transition-colors ${isSeniorMode ? 'bg-green-500 text-white' : 'bg-white text-gray-600'}`}
+          >
+            <span className={isSeniorMode ? 'text-lg font-bold' : 'text-sm'}>{t[language].seniorMode}</span>
+            <div className={`w-10 h-6 rounded-full relative transition-colors ${isSeniorMode ? 'bg-white/30' : 'bg-gray-200'}`}>
+               <div className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform ${isSeniorMode ? 'translate-x-4' : ''}`} />
+            </div>
+          </button>
+        </div>
+
+        <div className="flex-1 flex flex-col justify-center max-w-sm mx-auto w-full">
+          <h2 className={`font-bold text-gray-900 mb-2 ${isSeniorMode ? 'text-3xl' : 'text-2xl'}`}>
+            {t[language].loginTitle}
+          </h2>
+          <p className={`text-gray-500 mb-8 whitespace-pre-wrap ${isSeniorMode ? 'text-xl' : 'text-sm'}`}>
+            {t[language].loginDesc}
+          </p>
+
+          <form onSubmit={handleLogin} className="space-y-6">
+            <div className="animate-slide-up" style={{ animationDelay: '0.1s' }}>
+              <label className={`block font-bold text-gray-700 mb-2 ${isSeniorMode ? 'text-xl' : 'text-sm'}`}>
+                {t[language].hospitalLabel}
+              </label>
+              <div className="relative">
+                <select
+                  value={hospital}
+                  onChange={(e) => setHospital(e.target.value)}
+                  className={`w-full border border-gray-300 rounded-xl appearance-none bg-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all cursor-pointer
+                    ${isSeniorMode ? 'p-5 text-xl' : 'p-3'} 
+                    ${!hospital ? 'text-gray-400' : 'text-gray-900'}`}
+                >
+                  <option value="" disabled>{t[language].hospitalPlaceholder}</option>
+                  {hospitals.map((h) => (
+                    <option key={h} value={h} className="text-gray-900">{h}</option>
+                  ))}
+                </select>
+                <div className="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-none text-gray-400">
+                  <ChevronRight className="rotate-90" />
+                </div>
+              </div>
+            </div>
+
+            <div className="animate-slide-up" style={{ animationDelay: '0.2s' }}>
+              <label className={`block font-bold text-gray-700 mb-2 ${isSeniorMode ? 'text-xl' : 'text-sm'}`}>
+                {t[language].nameLabel}
+              </label>
+              <input 
+                type="text" 
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t[language].namePlaceholder}
+                className={`w-full border border-gray-300 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all
+                  ${isSeniorMode ? 'p-5 text-xl' : 'p-3'}`}
+              />
+            </div>
+            <div className="animate-slide-up" style={{ animationDelay: '0.3s' }}>
+              <label className={`block font-bold text-gray-700 mb-2 ${isSeniorMode ? 'text-xl' : 'text-sm'}`}>
+                {t[language].idLabel}
+              </label>
+              <input 
+                type="text" 
+                value={id}
+                onChange={(e) => setId(e.target.value)}
+                placeholder={t[language].idPlaceholder}
+                className={`w-full border border-gray-300 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all
+                  ${isSeniorMode ? 'p-5 text-xl' : 'p-3'}`}
+              />
+            </div>
+            
+            <div className="pt-4 animate-slide-up" style={{ animationDelay: '0.4s' }}>
+              <button 
+                type="submit"
+                disabled={!name || !id || !hospital}
+                className={`w-full bg-blue-600 text-white font-bold rounded-xl shadow-lg hover:bg-blue-700 transition-all transform hover:scale-[1.02] active:scale-[0.98] disabled:bg-gray-300 disabled:cursor-not-allowed disabled:transform-none
+                  ${isSeniorMode ? 'py-5 text-2xl' : 'py-4 text-lg'}`}
+              >
+                {t[language].loginBtn}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  };
+
+  const LoadingScreen = () => (
+    <div className="min-h-screen bg-white flex flex-col items-center justify-center p-6 text-center animate-fade-in">
+      <div className="relative">
+        <div className="absolute inset-0 bg-blue-100 rounded-full animate-ping opacity-75"></div>
+        <div className="relative bg-white p-4 rounded-full shadow-lg">
+           <Loader2 size={48} className="text-blue-600 animate-spin" />
+        </div>
+      </div>
+      <h3 className={`font-bold text-gray-900 mt-8 mb-2 ${isSeniorMode ? 'text-3xl' : 'text-xl'}`}>
+        <span className="text-blue-600">{patientInfo.hospital}</span><br/>{t[language].loadingTitle}
+      </h3>
+      <p className={`text-gray-500 ${isSeniorMode ? 'text-xl' : 'text-sm'}`}>
+        {patientInfo.name}{t[language].loadingDesc}
+      </p>
+    </div>
+  );
+
+  const TabButton = ({ id, label, icon: Icon }) => (
+    <button
+      onClick={() => setActiveTab(id)}
+      className={`flex flex-col items-center justify-center w-full transition-all duration-300 
+        ${activeTab === id ? 'text-blue-600 bg-blue-50 -translate-y-1' : 'text-gray-500 hover:bg-gray-50'}
+        ${isSeniorMode ? 'py-4' : 'py-2'}
+      `}
+    >
+      <div className="relative">
+        <Icon size={isSeniorMode ? 28 : 20} className={`transition-transform duration-300 ${activeTab === id ? 'scale-110' : ''}`} />
+        {id === 'noti' && notifications.some(n => !n.read) && (
+          <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white animate-pulse"></span>
+        )}
+      </div>
+      <span className={`mt-0.5 font-medium transition-all duration-300 ${isSeniorMode ? 'text-sm' : 'text-[10px]'}`}>{label}</span>
+    </button>
+  );
+
+  const Header = () => (
+    <div className="bg-white shadow-sm px-4 py-3 flex justify-between items-center sticky top-0 z-10 border-b border-gray-100">
+      <div className="flex items-center space-x-2">
+        <div className="bg-blue-600 text-white p-1.5 rounded-lg shadow-md">
+          <Navigation size={20} />
+        </div>
+        <h1 className={`font-bold text-gray-800 ${isSeniorMode ? 'text-2xl' : 'text-lg'}`}>
+          {t[language].appName}
+        </h1>
+      </div>
+      <div className="flex items-center space-x-2">
+        {/* 언어 버튼 */}
+        <button
+          onClick={toggleLanguage}
+          className={`flex items-center justify-center rounded-full transition-all duration-300 mr-2 hover:bg-gray-100
+             ${isSeniorMode ? 'w-10 h-10' : 'w-8 h-8'}
+          `}
+        >
+          <Globe size={isSeniorMode ? 24 : 18} className="text-gray-600" />
+        </button>
+
+        {/* 투약 관리 버튼 */}
+        <button
+          onClick={() => setActiveTab('medication')}
+          className={`flex items-center justify-center rounded-full transition-all duration-300 mr-2 border-2 active:scale-95
+            ${activeTab === 'medication' ? 'bg-blue-100 text-blue-600 border-blue-300 shadow-inner' : 'bg-blue-50 text-blue-600 border-blue-100 shadow-sm hover:shadow'}
+            ${isSeniorMode ? 'w-14 h-14' : 'w-10 h-10'}
+          `}
+          aria-label="투약 관리"
+        >
+          <Pill size={isSeniorMode ? 32 : 20} />
+        </button>
+
+        <span className={`text-gray-600 font-medium ${isSeniorMode ? 'text-lg' : 'text-sm'}`}>
+          {t[language].seniorMode}
+        </span>
+        <button 
+          onClick={() => setIsSeniorMode(!isSeniorMode)}
+          className={`relative inline-flex items-center h-8 rounded-full w-14 transition-colors duration-300 ${isSeniorMode ? 'bg-green-500' : 'bg-gray-300'}`}
+        >
+          <span className={`inline-block w-6 h-6 transform bg-white rounded-full transition-transform duration-300 shadow-sm ${isSeniorMode ? 'translate-x-7' : 'translate-x-1'}`} />
+        </button>
+      </div>
+    </div>
+  );
+
+  // --- Views ---
+
+  const HomeView = () => (
+    <div className="p-4 space-y-4 pb-24">
+      <div className={`${isSeniorMode ? 'p-6' : 'p-4'} bg-gradient-to-r from-blue-500 to-blue-600 rounded-2xl text-white shadow-lg transform transition-transform duration-500 hover:scale-[1.01]`}>
+        <div className="flex justify-between items-start">
+          <div>
+            <p className={`${isSeniorMode ? 'text-xl' : 'text-sm'} opacity-90 mb-1`}>
+              {patientInfo.hospital}
+            </p>
+            <h2 className={`${isSeniorMode ? 'text-3xl' : 'text-2xl'} font-bold`}>{t[language].homeWelcome} {patientInfo.name}</h2>
+          </div>
+          <div className="bg-white/20 p-2 rounded-lg backdrop-blur-sm">
+            <User size={isSeniorMode ? 32 : 24} />
+          </div>
+        </div>
+        <button 
+          onClick={() => setActiveTab('noti')}
+          className={`mt-4 w-full text-left flex items-center group ${isSeniorMode ? 'text-xl' : 'text-sm'} opacity-90 hover:opacity-100 transition-opacity`}
+        >
+          <span>
+            {t[language].homeScheduleCount} 
+            <span className="font-bold text-yellow-300 border-b border-yellow-300/50 pb-0.5 mx-1">
+              {scheduleData.filter(s => s.status !== 'completed').length}{t[language].homeCountUnit}
+            </span> 
+            {t[language].homeCountEnd}
+          </span>
+          <ChevronRight className="ml-1 opacity-70 group-hover:translate-x-1 transition-transform" size={isSeniorMode ? 24 : 16} />
+        </button>
+      </div>
+
+      <div className="space-y-3">
+        <h3 className={`font-bold text-gray-800 px-1 ${isSeniorMode ? 'text-2xl mt-6' : 'text-lg'}`}>{t[language].todaySchedule}</h3>
+        
+        {scheduleData.map((item, idx) => (
+          <div key={item.id} 
+               className={`bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden ${isSeniorMode ? 'p-0' : 'p-0'} animate-slide-up`}
+               style={{ animationDelay: `${idx * 0.1}s` }}
+          >
+            <div className={`flex items-stretch ${item.status === 'completed' ? 'opacity-60 bg-gray-50' : 'bg-white'}`}>
+              <div className={`w-2 ${item.status === 'current' ? 'bg-blue-500' : item.status === 'completed' ? 'bg-gray-400' : 'bg-blue-200'}`} />
+              <div className={`flex-1 ${isSeniorMode ? 'p-5' : 'p-4'}`}>
+                <div className="flex justify-between items-start mb-1">
+                  <span className={`font-bold text-blue-600 ${isSeniorMode ? 'text-xl' : 'text-sm'}`}>{item.time}</span>
+                  <span className={`px-2 py-1 rounded-full text-xs font-bold 
+                    ${item.status === 'current' ? 'bg-blue-100 text-blue-700 animate-pulse' : 
+                      item.status === 'completed' ? 'bg-gray-200 text-gray-600' : 'bg-orange-100 text-orange-600'}
+                    ${isSeniorMode ? 'text-base px-3 py-1.5' : ''}
+                  `}>
+                    {item.status === 'current' ? t[language].statusCurrent : item.status === 'completed' ? t[language].statusCompleted : t[language].statusUpcoming}
+                  </span>
+                </div>
+                <h4 className={`font-bold text-gray-800 mb-1 ${isSeniorMode ? 'text-2xl' : 'text-lg'}`}>{item.dept}</h4>
+                <div className="flex items-center text-gray-500 mb-2">
+                  <Navigation size={isSeniorMode ? 20 : 14} className="mr-1" />
+                  <span className={isSeniorMode ? 'text-lg' : 'text-sm'}>{item.loc}</span>
+                </div>
+                
+                {(item.status === 'current' || item.status === 'upcoming') && (
+                  <div className={`mt-3 bg-red-50 rounded-lg border border-red-100 ${isSeniorMode ? 'p-4' : 'p-3'}`}>
+                    <div className="flex items-start text-red-600">
+                      <AlertCircle size={isSeniorMode ? 24 : 16} className="mt-0.5 mr-2 flex-shrink-0" />
+                      <div>
+                        <p className={`font-bold ${isSeniorMode ? 'text-lg' : 'text-sm'}`}>{t[language].precautions}</p>
+                        <p className={`${isSeniorMode ? 'text-lg' : 'text-xs'} text-red-500 mt-1`}>{item.precautions}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+            {item.status === 'current' && (
+               <button 
+                 onClick={() => setActiveTab('nav')}
+                 className={`w-full bg-blue-600 text-white font-bold flex items-center justify-center
+                 ${isSeniorMode ? 'py-5 text-xl' : 'py-3 text-sm'} hover:bg-blue-700 transition-colors`}
+               >
+                 <Navigation className="mr-2" size={isSeniorMode ? 24 : 18} />
+                 {t[language].startNav}
+               </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  const NavView = () => {
+    return (
+      <div className="flex flex-col h-[calc(100vh-140px)]">
+        <div className="relative flex-1 bg-gray-200 overflow-hidden group">
+          <div className="absolute inset-0 flex items-center justify-center bg-gray-800 transition-colors duration-500">
+            <div className="text-center opacity-30">
+              <Navigation size={64} className="mx-auto mb-4 text-white" />
+              <p className="text-white text-xl">AR View</p>
+            </div>
+            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+               <div className="animate-bounce">
+                  <div className="w-0 h-0 border-l-[30px] border-l-transparent border-r-[30px] border-r-transparent border-b-[50px] border-b-blue-500 opacity-90 drop-shadow-2xl"></div>
+               </div>
+            </div>
+          </div>
+          <div className="absolute top-4 left-4 right-4 bg-white/90 backdrop-blur-md rounded-xl p-4 shadow-lg border-l-4 border-blue-500 animate-slide-down">
+            <p className="text-gray-500 text-sm font-medium">{t[language].navNext}</p>
+            <h3 className={`font-bold text-gray-900 mt-1 ${isSeniorMode ? 'text-3xl' : 'text-xl'}`}>
+               {t[language].navTurn}
+            </h3>
+            <p className={`text-blue-600 mt-1 ${isSeniorMode ? 'text-xl' : 'text-base'}`}>
+               {t[language].navDist}: 30m
+            </p>
+          </div>
+        </div>
+        <div className="bg-white p-4 rounded-t-2xl shadow-[0_-5px_20px_rgba(0,0,0,0.1)] z-10 animate-slide-up">
+          <div className="flex justify-between items-center mb-4">
+             <div>
+                <span className="text-gray-500 text-sm">{t[language].navDest}</span>
+                <h4 className={`font-bold ${isSeniorMode ? 'text-2xl' : 'text-lg'}`}>MRI</h4>
+             </div>
+             <button className={`bg-blue-100 text-blue-600 rounded-full flex items-center justify-center hover:bg-blue-200 transition-colors ${isSeniorMode ? 'p-4' : 'p-3'}`}>
+               <Volume2 size={isSeniorMode ? 32 : 24} />
+             </button>
+          </div>
+          <button className={`w-full bg-blue-600 text-white font-bold rounded-xl shadow-lg hover:bg-blue-700 transition-all active:scale-[0.98] flex items-center justify-center ${isSeniorMode ? 'py-6 text-2xl' : 'py-4 text-lg'}`}>
+            <Phone className="mr-2" size={isSeniorMode ? 28 : 20} />
+            {isSeniorMode ? t[language].callStaff : t[language].callDesk}
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  const NotificationView = () => (
+    <div className="p-4 space-y-4 pb-24">
+      <div className="flex justify-between items-end px-1">
+        <h2 className={`font-bold text-gray-800 ${isSeniorMode ? 'text-2xl' : 'text-lg'}`}>{t[language].notiBox}</h2>
+        <span className="text-gray-500 text-sm">{notifications.length}{t[language].notiCount}</span>
+      </div>
+
+      <div className="space-y-3">
+        {notifications.map((noti, idx) => (
+          <div 
+            key={noti.id} 
+            className={`bg-white rounded-xl shadow-sm border overflow-hidden transition-all animate-slide-up
+              ${!noti.read ? 'border-blue-200 bg-blue-50/50' : 'border-gray-100'}
+              ${isSeniorMode ? 'p-0' : 'p-0'}
+            `}
+            style={{ animationDelay: `${idx * 0.1}s` }}
+          >
+            <div className={`flex items-start ${isSeniorMode ? 'p-5' : 'p-4'}`}>
+              <div className={`rounded-full p-2 mr-3 flex-shrink-0 
+                ${noti.type === 'urgent' ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600'}
+              `}>
+                {noti.type === 'urgent' ? <AlertCircle size={isSeniorMode ? 32 : 20} /> : <Bell size={isSeniorMode ? 32 : 20} />}
+              </div>
+              <div className="flex-1">
+                <div className="flex justify-between items-start mb-1">
+                  <h4 className={`font-bold text-gray-900 ${isSeniorMode ? 'text-xl' : 'text-base'}`}>{noti.title}</h4>
+                  <span className={`text-gray-400 font-medium ${isSeniorMode ? 'text-base' : 'text-xs'}`}>{noti.time}</span>
+                </div>
+                <p className={`text-gray-600 ${isSeniorMode ? 'text-lg leading-relaxed' : 'text-sm'}`}>
+                  {noti.message}
+                </p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      
+      {notifications.length === 0 && (
+        <div className="text-center py-20 text-gray-400 animate-fade-in">
+          <Bell size={48} className="mx-auto mb-4 opacity-20" />
+          <p>{t[language].noNoti}</p>
+        </div>
+      )}
+    </div>
+  );
+
+  const ShareView = () => {
+    const [isSharing, setIsSharing] = useState(true);
+    const [newItemText, setNewItemText] = useState("");
+
+    const toggleItem = (id) => {
+      setAdmissionSupplies(prev => prev.map(item => 
+        item.id === id ? { ...item, checked: !item.checked } : item
+      ));
+    };
+
+    const addItem = () => {
+      if (!newItemText.trim()) return;
+      const newItem = {
+        id: Date.now(),
+        name: newItemText,
+        checked: false
+      };
+      setAdmissionSupplies(prev => [...prev, newItem]);
+      setNewItemText("");
+    };
+
+    return (
+      <div className="p-4 space-y-6 pb-24">
+        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 text-center animate-scale-in">
+          <div className={`w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-4 transition-colors duration-500 ${isSharing ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-400'}`}>
+            <Share2 size={32} />
+          </div>
+          <h2 className={`font-bold mb-2 ${isSeniorMode ? 'text-2xl' : 'text-xl'}`}>
+            {isSharing ? t[language].shareOn : t[language].shareOff}
+          </h2>
+          <p className="text-gray-500 mb-6 whitespace-pre-wrap">
+            {t[language].shareDesc}
+          </p>
+          <button 
+            onClick={() => setIsSharing(!isSharing)}
+            className={`w-full py-3 rounded-xl font-bold transition-all duration-300 transform active:scale-95 ${
+              isSharing 
+                ? 'bg-gray-100 text-gray-600 hover:bg-gray-200' 
+                : 'bg-green-500 text-white hover:bg-green-600 shadow-md hover:shadow-lg'
+            } ${isSeniorMode ? 'text-xl py-4' : ''}`}
+          >
+            {isSharing ? t[language].shareBtnOn : t[language].shareBtnOff}
+          </button>
+        </div>
+
+        <div className="animate-slide-up" style={{ animationDelay: '0.2s' }}>
+          <h3 className={`font-bold text-gray-800 mb-3 px-1 ${isSeniorMode ? 'text-2xl' : 'text-lg'}`}>
+            {t[language].checklistTitle}
+          </h3>
+          <div className="flex gap-2 mb-3">
+             <input 
+               type="text" 
+               value={newItemText}
+               onChange={(e) => setNewItemText(e.target.value)}
+               placeholder={t[language].inputPlaceholder}
+               className={`flex-1 border border-gray-300 rounded-xl px-4 focus:outline-none focus:border-blue-500 transition-colors ${isSeniorMode ? 'py-4 text-xl' : 'py-3 text-base'}`}
+               onKeyPress={(e) => e.key === 'Enter' && addItem()}
+             />
+             <button 
+               onClick={addItem}
+               className={`bg-blue-600 text-white rounded-xl font-bold flex-shrink-0 flex items-center justify-center hover:bg-blue-700 transition-colors active:scale-95 ${isSeniorMode ? 'px-6 text-xl' : 'px-4'}`}
+             >
+               {isSeniorMode ? t[language].addBtn : <Plus />}
+             </button>
+          </div>
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            {admissionSupplies.map((item) => (
+              <div 
+                key={item.id}
+                onClick={() => toggleItem(item.id)}
+                className={`flex items-center p-4 border-b border-gray-50 last:border-none cursor-pointer hover:bg-gray-50 transition-colors ${isSeniorMode ? 'py-5' : ''}`}
+              >
+                <div className={`mr-4 transition-colors duration-300 ${item.checked ? 'text-blue-500' : 'text-gray-300'}`}>
+                  {item.checked ? <CheckSquare size={isSeniorMode ? 32 : 24} /> : <Square size={isSeniorMode ? 32 : 24} />}
+                </div>
+                <span className={`transition-all duration-300 ${item.checked ? 'text-gray-400 line-through' : 'text-gray-700'} ${isSeniorMode ? 'text-xl' : 'text-base'}`}>
+                  {item.name}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const FAQView = () => (
+    <div className="p-4 space-y-4 pb-24">
+      <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 mb-2 animate-fade-in">
+         <h2 className={`font-bold text-blue-800 mb-2 ${isSeniorMode ? 'text-2xl' : 'text-lg'}`}>{t[language].preCheckTitle}</h2>
+         <p className={`text-blue-600 ${isSeniorMode ? 'text-lg' : 'text-sm'}`}>
+            {t[language].preCheckDesc}
+         </p>
+      </div>
+
+      <h3 className={`font-bold text-gray-800 mt-4 px-1 ${isSeniorMode ? 'text-2xl' : 'text-lg'}`}>{t[language].faqTitle}</h3>
+      <div className="space-y-3">
+        {faqList.map((item, idx) => (
+          <div key={idx} className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden animate-slide-up" style={{ animationDelay: `${idx * 0.1}s` }}>
+            <details className="group">
+              <summary className={`flex justify-between items-center cursor-pointer list-none ${isSeniorMode ? 'p-6' : 'p-4'} hover:bg-gray-50 transition-colors`}>
+                <span className={`font-medium text-gray-800 ${isSeniorMode ? 'text-xl' : 'text-base'}`}>Q. {item.q}</span>
+                <span className="transition-transform duration-300 group-open:rotate-180">
+                  <ChevronRight size={isSeniorMode ? 24 : 20} className="text-gray-400"/>
+                </span>
+              </summary>
+              <div className={`text-gray-600 bg-gray-50 border-t border-gray-100 animate-fade-in ${isSeniorMode ? 'p-6 text-lg leading-relaxed' : 'p-4 text-sm'}`}>
+                A. {item.a}
+              </div>
+            </details>
+          </div>
+        ))}
+      </div>
+
+       <div className="mt-8 animate-slide-up" style={{ animationDelay: '0.4s' }}>
+        <h3 className={`font-bold text-gray-800 mb-3 px-1 ${isSeniorMode ? 'text-2xl' : 'text-lg'}`}>{t[language].surgeryCheckTitle}</h3>
+         <div className="bg-orange-50 rounded-xl p-4 border border-orange-100">
+            <ul className={`list-disc list-inside space-y-2 text-gray-700 ${isSeniorMode ? 'text-lg' : 'text-sm'}`}>
+               {t[language].surgeryItems.map((item, i) => (
+                 <li key={i}>{item}</li>
+               ))}
+            </ul>
+         </div>
+       </div>
+    </div>
+  );
+
+  const MedicationView = () => {
+    const toggleMedication = (id) => {
+      setMedications(prev => prev.map(med => 
+        med.id === id ? { ...med, taken: !med.taken } : med
+      ));
+    };
+
+    const takenCount = medications.filter(m => m.taken).length;
+    const totalCount = medications.length;
+
+    return (
+      <div className="p-4 space-y-4 pb-24">
+        <div className={`${isSeniorMode ? 'p-6' : 'p-4'} bg-white border border-blue-100 rounded-2xl shadow-sm animate-scale-in`}>
+          <div className="flex items-center justify-between mb-2">
+            <h2 className={`font-bold text-gray-900 ${isSeniorMode ? 'text-2xl' : 'text-xl'}`}>
+              {t[language].medTitle}
+            </h2>
+            <Pill className="text-blue-500" size={isSeniorMode ? 36 : 28} />
+          </div>
+          <div className="w-full bg-gray-200 rounded-full h-4 mb-2 overflow-hidden">
+            <div 
+              className="bg-blue-500 h-4 rounded-full transition-all duration-1000 ease-out"
+              style={{ width: `${(takenCount / totalCount) * 100}%` }}
+            ></div>
+          </div>
+          <p className={`text-gray-600 text-right ${isSeniorMode ? 'text-lg' : 'text-sm'}`}>
+            {t[language].medTotal} {totalCount}{t[language].homeCountUnit} {t[language].homeCountEnd} <span className="font-bold text-blue-600">{takenCount}{t[language].medTaken}</span>
+          </p>
+        </div>
+
+        <h3 className={`font-bold text-gray-800 px-1 mt-6 ${isSeniorMode ? 'text-2xl' : 'text-lg'}`}>
+          {t[language].medList}
+        </h3>
+
+        <div className="space-y-3">
+          {medications.map((med, idx) => (
+            <div 
+              key={med.id} 
+              onClick={() => toggleMedication(med.id)}
+              className={`bg-white rounded-xl shadow-sm border transition-all duration-300 cursor-pointer animate-slide-up
+                ${med.taken ? 'border-gray-200 bg-gray-50' : 'border-blue-200 bg-white hover:shadow-md'}
+                ${isSeniorMode ? 'p-5' : 'p-4'}
+              `}
+              style={{ animationDelay: `${idx * 0.1}s` }}
+            >
+              <div className="flex items-start">
+                <div className={`mr-4 mt-1 transition-colors duration-300 ${med.taken ? 'text-gray-400' : 'text-blue-600'}`}>
+                  {med.taken 
+                    ? <CheckSquare size={isSeniorMode ? 32 : 24} /> 
+                    : <Square size={isSeniorMode ? 32 : 24} />
+                  }
+                </div>
+                <div className="flex-1">
+                  <div className="flex justify-between items-start mb-1">
+                    <h4 className={`font-bold transition-all duration-300 ${med.taken ? 'text-gray-500 line-through' : 'text-gray-900'} ${isSeniorMode ? 'text-2xl' : 'text-lg'}`}>
+                      {med.name}
+                    </h4>
+                    <span className={`font-bold transition-colors duration-300 ${med.taken ? 'text-gray-400' : 'text-blue-600'} ${isSeniorMode ? 'text-lg' : 'text-sm'}`}>
+                      {med.dose}
+                    </span>
+                  </div>
+                  <p className={`font-medium mb-1 transition-colors duration-300 ${med.taken ? 'text-gray-400' : 'text-gray-700'} ${isSeniorMode ? 'text-xl' : 'text-base'}`}>
+                    {med.time}
+                  </p>
+                  <p className={`text-gray-500 ${isSeniorMode ? 'text-lg' : 'text-sm'}`}>
+                    {med.desc}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  // --- Main Render Switch & Styles ---
+  
+  const styles = (
+    <style>{`
+      @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @keyframes slideUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes slideDown {
+        from { opacity: 0; transform: translateY(-20px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes scaleIn {
+        from { opacity: 0; transform: scale(0.95); }
+        to { opacity: 1; transform: scale(1); }
+      }
+      @keyframes bounceSlow {
+        0%, 100% { transform: translateY(-5%); }
+        50% { transform: translateY(5%); }
+      }
+      .animate-fade-in { animation: fadeIn 0.5s ease-out forwards; }
+      .animate-slide-up { animation: slideUp 0.5s ease-out forwards; }
+      .animate-slide-down { animation: slideDown 0.5s ease-out forwards; }
+      .animate-scale-in { animation: scaleIn 0.4s ease-out forwards; }
+      .animate-bounce-slow { animation: bounceSlow 3s infinite ease-in-out; }
+    `}</style>
+  );
+
+  return (
+    <div className="bg-gray-50 min-h-screen font-sans max-w-md mx-auto shadow-2xl relative overflow-hidden">
+      {styles}
+      
+      {appState !== 'intro' && appState !== 'login' && appState !== 'loading' && <Header />}
+      
+      <main className="min-h-screen">
+        {appState === 'intro' && <IntroScreen />}
+        {appState === 'login' && <LoginScreen />}
+        {appState === 'loading' && <LoadingScreen />}
+        {appState === 'main' && (
+          <div key={activeTab + language} className="animate-fade-in">
+             {activeTab === 'home' && <HomeView />}
+             {activeTab === 'nav' && <NavView />}
+             {activeTab === 'noti' && <NotificationView />}
+             {activeTab === 'share' && <ShareView />}
+             {activeTab === 'faq' && <FAQView />}
+             {activeTab === 'medication' && <MedicationView />}
+          </div>
+        )}
+      </main>
+
+      {/* Bottom Navigation */}
+      {appState === 'main' && (
+        <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 max-w-md mx-auto z-40 pb-safe animate-slide-up">
+          <div className="flex justify-around items-center">
+            <TabButton id="home" label={t[language].tabHome} icon={Calendar} />
+            <TabButton id="nav" label={t[language].tabNav} icon={Map} />
+            <TabButton id="noti" label={t[language].tabNoti} icon={Bell} />
+            <TabButton id="share" label={t[language].tabShare} icon={Share2} />
+            <TabButton id="faq" label={t[language].tabFaq} icon={HelpCircle} />
+          </div>
+        </nav>
+      )}
+    </div>
+  );
+};
+
+export default App;
